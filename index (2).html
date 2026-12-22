@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ff6f00">
+<title>Frankline Shop</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding-bottom:100px;font-family:sans-serif;background:#f4f4f4;color:#222}
+header{background:#ff6f00;color:#fff;text-align:center;padding:16px}
+header h1{margin:0 0 6px;font-size:22px}header p{margin:0}
+.box{background:#fff;margin:8px;padding:12px;border-radius:8px}
+.center{text-align:center}
+input,textarea{width:100%;padding:12px;margin:4px 0;border:1px solid #ccc;border-radius:6px;font:inherit}
+#search{width:calc(100% - 16px);margin:0 8px}
+h2{background:#222;color:#fff;font-size:14px;margin:8px 8px 4px;padding:9px;border-radius:6px}
+.item,.line{display:flex;align-items:center;gap:8px}
+.item{background:#fff;margin:4px 8px;padding:10px;border-radius:6px}
+.item b,.line span{flex:1}
+.price{color:#e65c00;font-weight:bold}
+button{border:0;border-radius:6px;background:#ff6f00;color:#fff;font-weight:bold;padding:9px 13px}
+.line{padding:4px 0}
+footer{position:fixed;bottom:0;left:0;right:0;background:#222;color:#fff;text-align:center;padding:10px}
+footer button{background:#25d366;width:100%;margin-top:6px;padding:14px;font-size:16px}
+a{color:#06695a;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>🛍️ FRANKLINE SHOP</h1><p><b>Welcome My Boss!</b><br>Select Your Choice and Order an Item Online</p></header>
+<div class="box center">📍 <b>OUR LOCATION</b><br>Nankonkolo Village, Nankonkolo Parish<br>Buwuni Town Council, Bugiri District<br>Along Jinja - Malaba Highway<br><br>📞 <a href="tel:+256701265894">+256 701 265 894</a></div>
+<input id="search" placeholder="🔍 Search product...">
+<div id="list"></div>
+<div class="box">
+  <b>🛒 Your Order</b><div id="cart"></div>
+  <input id="name" placeholder="Your Name">
+  <input id="tel" type="tel" placeholder="Your Phone / Contact">
+  <input id="place" placeholder="Your Location">
+  <textarea id="note" placeholder="Ask anything..."></textarea>
+</div>
+<footer><div id="total"></div><button id="order">ORDER NOW ON WHATSAPP ✅</button></footer>
+<script>
+const PHONE = "256701265894";
+// Change products and prices here: "Name:price"
+const SHOP = {
+ "COSMETICS": "Victor:5000,Glow:4000,Vaseline:5000,Vaseline Lotion:8500,Movit Baby Jelly:5000,Powder Movit:1500,Nightrose:3000",
+ "TOOTHPASTE": "Herbal Toothpaste:2000,Freshup:1800,Delident:1800",
+ "SOAP": "Geisha:4000,Wandaz:3500,Musawo Soap:1500,Baby Soap:4000",
+ "SCHOLASTIC MATERIALS": "96 Page Books - Dozen:12000,Pen:500,Pencil:2000,Rubbers:500,Long Ruler:1000",
+ "MAKE UP ITEMS": "Lipstick:1000,Eye Pencil:1000,Cutex (Inner):4000,Braids:2500,Teats:1000",
+ "SHOES": "Bidco (Adults):10000,Bidco (Children):5000",
+ "LADIES INPUTS": "Patra:2500,Knickers Adults:4000,Knickers Children:1500,Half Pent:3000",
+ "MEN INPUTS": "Vests:5000,Boxer:5000",
+ "SALOON CARE": "Hair Dressing (Ladies):10000,Hair Shaving:2000,Treatment:5000"
+};
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString("en-US") + " UGX";
+const cart = {}, price = {};
+function el(tag, cls, text){ const e = document.createElement(tag); e.className = cls; e.textContent = text || ""; return e; }
+
+for (const [cat, items] of Object.entries(SHOP)) {
+  const sec = el("section", "");
+  sec.append(el("h2", "", cat));
+  for (const entry of items.split(",")) {
+    const [n, p] = entry.split(":");
+    price[n] = +p;
+    const row = el("div", "item"), add = el("button", "", "+ Add");
+    add.onclick = () => change(n, 1);
+    row.append(el("b", "", n), el("span", "price", money(+p)), add);
+    sec.append(row);
+  }
+  $("list").append(sec);
+}
+const total = () => Object.entries(cart).reduce((s, [n, q]) => s + q * price[n], 0);
+function change(n, d){
+  cart[n] = (cart[n] || 0) + d;
+  if (cart[n] <= 0) delete cart[n];
+  draw();
+}
+function draw(){
+  $("cart").replaceChildren();
+  for (const [n, q] of Object.entries(cart)) {
+    const line = el("div", "line"), less = el("button", "", "−"), more = el("button", "", "+");
+    less.onclick = () => change(n, -1); more.onclick = () => change(n, 1);
+    line.append(el("span", "", n + " x " + q), less, more);
+    $("cart").append(line);
+  }
+  const count = Object.values(cart).reduce((a, b) => a + b, 0);
+  $("total").textContent = "🛒 Cart: " + count + " items - Total: " + money(total());
+}
+$("search").oninput = e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll("section").forEach(s => {
+    let any = false;
+    s.querySelectorAll(".item").forEach(i => {
+      const show = i.querySelector("b").textContent.toLowerCase().includes(q);
+      i.style.display = show ? "" : "none"; any = any || show;
+    });
+    s.style.display = any ? "" : "none";
+  });
+};
+$("order").onclick = () => {
+  const name = $("name").value.trim(), tel = $("tel").value.trim(), place = $("place").value.trim(), note = $("note").value.trim();
+  if (!Object.keys(cart).length && !note) return alert("Add an item or type your question first.");
+  if (!name || !tel || !place) { alert("Please fill your name, phone and location."); $("name").scrollIntoView({block:"center"}); return; }
+  let msg = "Hello Frankline Shop, I want to order:\n";
+  for (const [n, q] of Object.entries(cart)) msg += "- " + n + " x " + q + " = " + money(q * price[n]) + "\n";
+  msg += "Total: " + money(total()) + "\n\nName: " + name + "\nPhone: " + tel + "\nLocation: " + place;
+  if (note) msg += "\nQuestion: " + note;
+  location.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg);
+};
+draw();
+</script>
+</body>
+</html>
